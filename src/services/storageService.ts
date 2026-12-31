@@ -297,6 +297,7 @@ export async function apiFetchPresets(
 ): Promise<{
   presets: PresetRecord[];
   serverTime: string;
+  listAll?: boolean;
 }> {
   const gasUrl = getGasUrl();
   if (gasUrl) {
@@ -310,10 +311,11 @@ export async function apiFetchPresets(
     return {
       presets: Array.isArray(data.presets) ? data.presets : [],
       serverTime: String(data.serverTime || new Date().toISOString()),
+      listAll: data.listAll === true,
     };
   }
 
-  const params = new URLSearchParams({ deviceId });
+  const params = new URLSearchParams({ scope, deviceId });
   if (updatedSince) {
     params.set('updated_since', updatedSince);
   }
@@ -492,6 +494,7 @@ export async function syncWithCloud(deviceId: string): Promise<{
   offline: boolean;
   staticOnly?: boolean;
   mode: StorageMode;
+  gasNeedsUpgrade?: boolean;
 }> {
   const mode = getStorageMode();
   const cached = loadCachedPresets();
@@ -502,31 +505,31 @@ export async function syncWithCloud(deviceId: string): Promise<{
     await flushSyncQueue(deviceId);
     const pendingIds = new Set(loadSyncQueue().map((q) => q.presetId));
 
-    const lastSync = getLastSyncTime();
-    const { presets: remoteDelta, serverTime } = await apiFetchPresets(
+    // Fetch full active preset list across all devices so presets created on other
+    // devices (or before a backend update) always appear directly without Share IDs.
+    const { presets: remoteList, serverTime, listAll } = await apiFetchPresets(
       deviceId,
-      lastSync,
-      mode === 'gas' ? 'all' : 'device'
+      null,
+      'all'
     );
+    const gasNeedsUpgrade = mode === 'gas' && listAll !== true;
 
     const mergedMap = new Map<string, PresetRecord>();
-    for (const item of cached) {
-      mergedMap.set(item.id, item);
+
+    for (const remote of remoteList) {
+      if (remote.deletedAt !== null) continue;
+      mergedMap.set(remote.id, {
+        ...remote,
+        state: normalizeState(remote.state),
+        source: 'cloud',
+        isPendingSync: pendingIds.has(remote.id),
+      });
     }
 
-    for (const remote of remoteDelta) {
-      if (remote.deletedAt !== null) {
-        mergedMap.delete(remote.id);
-        continue;
-      }
-      const existing = mergedMap.get(remote.id);
-      if (!existing || Date.parse(remote.updatedAt) >= Date.parse(existing.updatedAt)) {
-        mergedMap.set(remote.id, {
-          ...remote,
-          state: normalizeState(remote.state),
-          source: 'cloud',
-          isPendingSync: pendingIds.has(remote.id),
-        });
+    // Preserve local offline changes that haven't finished syncing yet
+    for (const item of cached) {
+      if (pendingIds.has(item.id) && !mergedMap.has(item.id)) {
+        mergedMap.set(item.id, { ...item, isPendingSync: true });
       }
     }
 
@@ -536,7 +539,14 @@ export async function syncWithCloud(deviceId: string): Promise<{
 
     saveCachedPresets(merged);
     setLastSyncTime(serverTime);
-    return { presets: merged, pendingCount: pendingIds.size, offline: false, staticOnly: false, mode };
+    return {
+      presets: merged,
+      pendingCount: pendingIds.size,
+      offline: false,
+      staticOnly: false,
+      mode,
+      gasNeedsUpgrade,
+    };
   } catch {
     return { presets: cached, pendingCount: loadSyncQueue().length, offline: true, staticOnly: false, mode };
   }

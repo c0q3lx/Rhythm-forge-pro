@@ -210,12 +210,14 @@ async function startServer() {
     next();
   });
 
-  // GET /api/presets?deviceId=...&updated_since=...
+  // GET /api/presets?scope=all|device&deviceId=...&updated_since=...
   app.get('/api/presets', (req, res) => {
+    const scope = typeof req.query.scope === 'string' ? req.query.scope.trim() : '';
     const deviceId = typeof req.query.deviceId === 'string' ? req.query.deviceId.trim() : '';
     const updatedSinceRaw = typeof req.query.updated_since === 'string' ? req.query.updated_since.trim() : '';
+    const listAll = scope === 'all' || !deviceId;
 
-    if (!isValidId(deviceId)) {
+    if (!listAll && !isValidId(deviceId)) {
       res.status(400).json({ error: '有効な deviceId が必要です。' });
       return;
     }
@@ -230,7 +232,7 @@ async function startServer() {
 
     const all = readPresets();
     const matched = all.filter((p) => {
-      if (p.deviceId !== deviceId) return false;
+      if (!listAll && p.deviceId !== deviceId) return false;
       if (sinceMs > 0) {
         const updatedMs = Date.parse(p.updatedAt);
         if (!Number.isFinite(updatedMs) || updatedMs <= sinceMs) return false;
@@ -242,7 +244,7 @@ async function startServer() {
     });
 
     matched.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
-    res.json({ presets: matched, serverTime: new Date().toISOString() });
+    res.json({ listAll, presets: matched, serverTime: new Date().toISOString() });
   });
 
   // GET /api/presets/:id

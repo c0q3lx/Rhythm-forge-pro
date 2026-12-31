@@ -125,6 +125,7 @@ export default function App() {
     return getStorageMode();
   });
   const [gasUrlSource, setGasUrlSource] = useState<GasUrlSource>(() => getGasUrlSource());
+  const [gasNeedsUpgrade, setGasNeedsUpgrade] = useState(false);
   const [presetScope, setPresetScope] = useState<PresetScope>('all');
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -211,6 +212,7 @@ export default function App() {
       setPendingSyncCount(result.pendingCount);
       setIsOffline(result.offline);
       setStorageMode(result.mode);
+      setGasNeedsUpgrade(Boolean(result.gasNeedsUpgrade));
       if (!silent) {
         if (result.staticOnly) {
           showToast('ローカル保存モードで動作中です（GAS連携または #set= で共有可能）', { tone: 'neutral' });
@@ -232,9 +234,27 @@ export default function App() {
     const handleOnline = () => {
       void performSync(true);
     };
+    const handleFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void performSync(true);
+      }
+    };
     window.addEventListener('online', handleOnline);
-    return () => window.removeEventListener('online', handleOnline);
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleFocus);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleFocus);
+    };
   }, [performSync]);
+
+  // Refresh shared presets automatically whenever the user opens the Presets tab
+  useEffect(() => {
+    if (activeTab === 'presets') {
+      void performSync(true);
+    }
+  }, [activeTab, performSync]);
 
   useEffect(() => {
     if (capturedGasOnBootRef.current) {
@@ -566,7 +586,7 @@ export default function App() {
       setIsOffline(false);
       setSaveModalOpen(false);
       const dest = storageMode === 'gas' ? 'Googleスプレッドシート' : 'クラウド';
-      showToast(`${dest}に保存しました（共有ID: ${created.id}）`, { tone: 'success' });
+      showToast(`${dest}に保存しました（他の端末にも自動で反映されます）`, { tone: 'success' });
     } catch {
       const tempId = crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : `loc_${Date.now()}`;
       const localRecord: PresetRecord = {
@@ -638,26 +658,6 @@ export default function App() {
     setActivePreset(preset);
     setActiveTab('studio');
     showToast(`「${preset.name}」を読み込みました`, { tone: 'success' });
-  };
-
-  const handleImportById = async (id: string) => {
-    try {
-      const preset = await apiFetchPresetById(id);
-      setState(cloneState(preset.state));
-      setBaselineState(cloneState(preset.state));
-      setActivePreset(preset);
-      // Save to cached list if not already present
-      setUserPresets((prev) => {
-        if (prev.some((p) => p.id === preset.id)) return prev;
-        const next = [preset, ...prev];
-        saveCachedPresets(next);
-        return next;
-      });
-      setActiveTab('studio');
-      showToast(`共有プリセット「${preset.name}」を復元しました`, { tone: 'success' });
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : '共有IDの取得に失敗しました', { tone: 'error' });
-    }
   };
 
   const handleExportJson = () => {
@@ -1237,6 +1237,7 @@ export default function App() {
             deviceId={deviceId}
             storageMode={storageMode}
             gasUrlSource={gasUrlSource}
+            gasNeedsUpgrade={gasNeedsUpgrade}
             presetScope={presetScope}
             onChangePresetScope={setPresetScope}
             isSyncing={isSyncing}
@@ -1253,7 +1254,6 @@ export default function App() {
             }
             onRequestDelete={(targets) => setDeleteTargets(targets)}
             onSyncNow={() => void performSync(false)}
-            onImportById={handleImportById}
             onExportJson={handleExportJson}
             onImportJson={handleImportJson}
             onResetLocalCache={handleResetLocalCache}

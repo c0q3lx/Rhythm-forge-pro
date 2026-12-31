@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-  Cloud,
+  AlertTriangle,
   Download,
   Edit3,
   FileSpreadsheet,
@@ -22,6 +22,7 @@ interface PresetLibraryProps {
   deviceId: string;
   storageMode: StorageMode;
   gasUrlSource?: GasUrlSource;
+  gasNeedsUpgrade?: boolean;
   presetScope: PresetScope;
   onChangePresetScope: (scope: PresetScope) => void;
   isSyncing: boolean;
@@ -32,7 +33,6 @@ interface PresetLibraryProps {
   onSharePreset: (preset: PresetRecord) => void;
   onRequestDelete: (presets: PresetRecord[]) => void;
   onSyncNow: () => void;
-  onImportById: (id: string) => Promise<void>;
   onExportJson: () => void;
   onImportJson: (file: File) => void;
   onResetLocalCache: () => void;
@@ -47,6 +47,7 @@ export function PresetLibrary({
   deviceId,
   storageMode,
   gasUrlSource,
+  gasNeedsUpgrade,
   presetScope,
   onChangePresetScope,
   isSyncing,
@@ -57,7 +58,6 @@ export function PresetLibrary({
   onSharePreset,
   onRequestDelete,
   onSyncNow,
-  onImportById,
   onExportJson,
   onImportJson,
   onResetLocalCache,
@@ -70,8 +70,6 @@ export function PresetLibrary({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState<string>('all');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [shareIdInput, setShareIdInput] = useState('');
-  const [isLoadingShareId, setIsLoadingShareId] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const allTags = useMemo(() => {
@@ -89,8 +87,7 @@ export function PresetLibrary({
     return (
       p.name.toLowerCase().includes(q) ||
       p.note.toLowerCase().includes(q) ||
-      p.tags.some((t) => t.toLowerCase().includes(q)) ||
-      p.id.toLowerCase().includes(q)
+      p.tags.some((t) => t.toLowerCase().includes(q))
     );
   };
 
@@ -98,10 +95,10 @@ export function PresetLibrary({
   const filteredUser = useMemo(
     () =>
       userPresets.filter((p) => {
-        if (isGas && presetScope === 'device' && p.deviceId !== deviceId) return false;
+        if (!staticOnly && presetScope === 'device' && p.deviceId !== deviceId) return false;
         return matchesFilter(p);
       }),
-    [userPresets, searchQuery, selectedTag, isGas, presetScope, deviceId]
+    [userPresets, searchQuery, selectedTag, staticOnly, presetScope, deviceId]
   );
 
   const toggleSelect = (id: string) => {
@@ -118,19 +115,6 @@ export function PresetLibrary({
     if (targets.length === 0) return;
     onRequestDelete(targets);
     setSelectedIds(new Set());
-  };
-
-  const handleFetchShareId = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = shareIdInput.trim();
-    if (!cleaned) return;
-    setIsLoadingShareId(true);
-    try {
-      await onImportById(cleaned);
-      setShareIdInput('');
-    } finally {
-      setIsLoadingShareId(false);
-    }
   };
 
   const ownedSelectedCount = userPresets.filter((p) => selectedIds.has(p.id) && p.deviceId === deviceId).length;
@@ -229,38 +213,37 @@ export function PresetLibrary({
           </div>
         </div>
 
-        {/* Search, Share ID input, and Tag filters */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-4 border-t border-[#232A38]">
-          <div className={staticOnly ? 'lg:col-span-12 relative' : 'lg:col-span-6 relative'}>
+        {/* Notice shown only when the deployed GAS script is still the older device-only version */}
+        {isGas && gasNeedsUpgrade && !isOffline && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">
+            <div className="flex items-start gap-2.5 leading-relaxed">
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <span>
+                他端末で保存したプリセットもここに自動で集めるには、Apps Script 側を最新の <span className="font-mono text-amber-300">gas/Code.gs</span> に更新して「新バージョン」で再デプロイしてください（1回のみ）。
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenGasSettings}
+              className="px-3 py-1.5 text-xs font-semibold rounded-md bg-amber-500 text-[#0B0D12] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0"
+            >
+              最新コードをコピー
+            </button>
+          </div>
+        )}
+
+        {/* Search and Tag filters */}
+        <div className="pt-4 border-t border-[#232A38]">
+          <div className="relative">
             <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="プリセット名・メモ・タグ・IDで検索"
+              placeholder="プリセット名・メモ・タグで検索"
               className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
             />
           </div>
-
-          {!staticOnly && (
-            <form onSubmit={handleFetchShareId} className="lg:col-span-6 flex items-center gap-2">
-              <input
-                type="text"
-                value={shareIdInput}
-                onChange={(e) => setShareIdInput(e.target.value)}
-                placeholder="他端末の共有IDを入力して復元"
-                className="flex-1 px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] text-sm font-mono text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
-              />
-              <button
-                type="submit"
-                disabled={isLoadingShareId || !shareIdInput.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-amber-500 text-[#0B0D12] hover:bg-amber-400 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
-              >
-                <Cloud className="w-3.5 h-3.5" />
-                復元
-              </button>
-            </form>
-          )}
         </div>
 
         {/* Interactive tag filter buttons */}
@@ -298,9 +281,9 @@ export function PresetLibrary({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <h3 className="text-sm font-semibold text-slate-200 tabular-nums">
-              {isGas ? '共有 / 保存済みプリセット' : 'クラウド / 保存済みプリセット'} ({filteredUser.length})
+              {staticOnly ? '保存済みプリセット' : '共有・保存済みプリセット'} ({filteredUser.length})
             </h3>
-            {isGas && (
+            {!staticOnly && (
               <div
                 role="group"
                 aria-label="表示範囲"
@@ -355,14 +338,14 @@ export function PresetLibrary({
         {filteredUser.length === 0 ? (
           <div className="bg-[#131720] border border-[#232A38] rounded-xl p-8 text-center">
             <p className="text-sm text-slate-300">
-              {isGas && presetScope === 'device'
+              {!staticOnly && presetScope === 'device'
                 ? 'この端末で保存したプリセットはまだありません。'
                 : '保存済みのプリセットはまだありません。'}
             </p>
             <p className="text-xs text-slate-500 mt-1">
-              {isGas
-                ? '現在の設定をシートへ保存すると、他の端末でもそのまま一覧に表示・再生できます。'
-                : '現在の設定をクラウドへ保存すると、共有IDで別端末へそのまま引き継げます。'}
+              {staticOnly
+                ? '現在の設定をブラウザに保存できます。'
+                : 'どの端末で保存しても、ここ（共有・保存済みプリセット）に自動で一覧表示されます。'}
             </p>
             <button
               type="button"
@@ -412,8 +395,6 @@ export function PresetLibrary({
                               {firstMeasure ? `${firstMeasure.numerator}/${firstMeasure.denominator}` : '4/4'}
                               {preset.state.measures.length > 1 ? ` 他${preset.state.measures.length - 1}小節` : ''}
                             </span>
-                            <span aria-hidden="true">·</span>
-                            <span>ID: {preset.id.slice(0, 8)}</span>
                           </div>
                         </div>
                       </div>

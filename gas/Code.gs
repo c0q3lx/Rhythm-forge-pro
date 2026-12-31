@@ -154,6 +154,7 @@ function doGet(e) {
         ok: true,
         sheetName: SHEET_NAME,
         count: count,
+        supportsAllScope: true,
         serverTime: new Date().toISOString(),
       });
     }
@@ -206,6 +207,7 @@ function doGet(e) {
 
     return jsonResponse({
       ok: true,
+      listAll: listAll,
       presets: matched,
       serverTime: new Date().toISOString(),
     });
