@@ -10,4 +10,5 @@
  * これで以降、PC・スマホ・タブレットなどすべての端末で開いた瞬間から自動的に
  * 同じ Google スプレッドシートと同期されます。
  */
-export const DEFAULT_GAS_WEBAPP_URL = '';
+export const DEFAULT_GAS_WEBAPP_URL =
+  'https://script.google.com/macros/s/AKfycbxipkqsZz7WcZslDh7_UVLlszlvZAii0vmHLRZNH9kHJ2Ozgfdav_y3o0Gvr2J4TErA/exec';
