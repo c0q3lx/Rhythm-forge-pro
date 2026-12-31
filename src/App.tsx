@@ -68,6 +68,8 @@ import {
 
 type TabView = 'studio' | 'sequence' | 'presets';
 
+const APP_VERSION = 'v1.0.0';
+
 interface ToastMessage {
   id: number;
   text: string;
@@ -743,9 +745,14 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('studio')}
-            className="text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-amber-300 transition-colors"
+            className="inline-flex items-baseline gap-2 whitespace-nowrap shrink-0 group"
           >
-            RhythmForge Pro
+            <span className="text-lg font-bold tracking-tight text-white group-hover:text-amber-300 transition-colors">
+              RhythmForge Pro
+            </span>
+            <span className="text-xs font-mono font-normal tracking-normal text-white/45 tabular-nums">
+              {APP_VERSION}
+            </span>
           </button>
 
           <nav className="flex items-center gap-6 text-sm font-medium">
