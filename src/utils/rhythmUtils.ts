@@ -208,6 +208,29 @@ export function normalizeState(raw: unknown): RhythmState {
       ? Math.max(0, Math.min(measures.length - 1, Math.round(obj.startMeasureIndex)))
       : 0;
 
+  const soundType =
+    typeof obj.soundType === 'string' && validSounds.has(obj.soundType)
+      ? (obj.soundType as RhythmState['soundType'])
+      : 'click';
+
+  const validChannelKeys: ChannelKey[] = ['downbeat', 'beat', 'eighth', 'sixteenth', 'triplet'];
+  let channelSounds: RhythmState['channelSounds'];
+  if (obj.channelSounds && typeof obj.channelSounds === 'object' && !Array.isArray(obj.channelSounds)) {
+    const rawSounds = obj.channelSounds as Record<string, unknown>;
+    const cleaned: NonNullable<RhythmState['channelSounds']> = {};
+    let hasOverride = false;
+    for (const key of validChannelKeys) {
+      const val = rawSounds[key];
+      if (typeof val === 'string' && validSounds.has(val) && val !== soundType) {
+        cleaned[key] = val as RhythmState['soundType'];
+        hasOverride = true;
+      }
+    }
+    if (hasOverride) {
+      channelSounds = cleaned;
+    }
+  }
+
   return {
     bpm:
       typeof obj.bpm === 'number' && Number.isFinite(obj.bpm)
@@ -217,10 +240,9 @@ export function normalizeState(raw: unknown): RhythmState {
       typeof obj.masterVolume === 'number' && Number.isFinite(obj.masterVolume)
         ? Math.max(0, Math.min(1, obj.masterVolume))
         : 0.85,
-    soundType:
-      typeof obj.soundType === 'string' && validSounds.has(obj.soundType)
-        ? (obj.soundType as RhythmState['soundType'])
-        : 'click',
+    soundType,
+    ...(channelSounds ? { channelSounds } : {}),
+    ...(obj.uniformSound === true ? { uniformSound: true } : {}),
     subdivisionMode:
       typeof obj.subdivisionMode === 'string' && validSubs.has(obj.subdivisionMode)
         ? (obj.subdivisionMode as RhythmState['subdivisionMode'])

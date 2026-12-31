@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
-import type { ChannelMeta } from '../types/rhythm';
+import type { ChannelMeta, SoundType } from '../types/rhythm';
+import { SOUND_OPTIONS } from '../types/rhythm';
 
 interface RotaryKnobProps {
   channel: ChannelMeta;
   value: number; // 0..1
   defaultValue?: number;
   isHighlighted?: boolean;
+  soundType: SoundType;
+  isCustomSound?: boolean;
+  isUniformSound?: boolean;
+  onSoundChange?: (nextSound: SoundType) => void;
   onChange: (nextVal: number) => void;
 }
 
@@ -18,6 +23,10 @@ export function RotaryKnob({
   value,
   defaultValue = 0.75,
   isHighlighted = false,
+  soundType,
+  isCustomSound = false,
+  isUniformSound = false,
+  onSoundChange,
   onChange,
 }: RotaryKnobProps) {
   const [isDragging, setIsDragging] = useState(false);
@@ -177,9 +186,38 @@ export function RotaryKnob({
           )}
           <span>{channel.label}</span>
         </button>
-        <div className="mt-0.5 text-[10px] sm:text-[11px] font-mono text-slate-500 tabular-nums whitespace-nowrap">
-          {channel.subText}
+        <div
+          className={`mt-0.5 text-[10px] sm:text-[11px] font-mono tabular-nums whitespace-nowrap ${
+            isUniformSound ? 'text-amber-300/80' : 'text-slate-500'
+          }`}
+        >
+          {isUniformSound ? (soundType === 'drum' ? '同じ音' : '880 Hz') : channel.subText}
         </div>
+        {onSoundChange && (
+          <select
+            aria-label={`${channel.label} の音色`}
+            value={soundType}
+            disabled={isUniformSound}
+            onChange={(e) => onSoundChange(e.target.value as SoundType)}
+            className={`mt-2 w-full px-1.5 py-1 rounded-md bg-[#131720] border text-[11px] text-slate-200 focus:outline-none focus:border-amber-400 transition-colors ${
+              isUniformSound ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer'
+            }`}
+            style={{
+              borderColor: !isUniformSound && isCustomSound ? `${channel.color}80` : '#232A38',
+            }}
+            title={
+              isUniformSound
+                ? '「全音価を同じ音にする」がONのため共通音色で統一されています'
+                : `${channel.label} の音色を選択`
+            }
+          >
+            {SOUND_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.shortLabel}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
     </div>
   );

@@ -68,7 +68,7 @@ import {
 
 type TabView = 'studio' | 'sequence' | 'presets';
 
-const APP_VERSION = 'v1.1';
+const APP_VERSION = 'v1.2';
 
 interface ToastMessage {
   id: number;
@@ -347,6 +347,41 @@ export default function App() {
       volumes: { ...prev.volumes, [key]: val },
     }));
   };
+
+  const handleChannelSoundChange = (key: ChannelKey, nextSound: SoundType) => {
+    setState((prev) => {
+      const nextSounds = { ...(prev.channelSounds || {}) };
+      if (nextSound === prev.soundType) {
+        delete nextSounds[key];
+      } else {
+        nextSounds[key] = nextSound;
+      }
+      const hasAny = Object.keys(nextSounds).length > 0;
+      const copy = { ...prev };
+      if (hasAny) {
+        copy.channelSounds = nextSounds;
+      } else {
+        delete copy.channelSounds;
+      }
+      return copy;
+    });
+    if (!isPlaying) {
+      engineRef.current?.previewChannel(key, nextSound);
+    }
+  };
+
+  const handleResetChannelSounds = () => {
+    setState((prev) => {
+      const copy = { ...prev };
+      delete copy.channelSounds;
+      return copy;
+    });
+    showToast('すべての音価を共通音色に戻しました');
+  };
+
+  const hasCustomChannelSounds = Boolean(
+    state.channelSounds && Object.keys(state.channelSounds).length > 0
+  );
 
   const handleToggleStepMute = (measureIndex: number, stepIndex: number) => {
     setState((prev) => {
@@ -1028,14 +1063,29 @@ export default function App() {
                 <div className="pt-4 border-t border-[#232A38] space-y-4">
                   <div className="space-y-1.5">
                     <label htmlFor="sound-select" className="text-xs font-semibold text-slate-200">
-                      音色
+                      音色（共通）
                     </label>
                     <select
                       id="sound-select"
                       value={state.soundType}
-                      onChange={(e) =>
-                        setState((prev) => ({ ...prev, soundType: e.target.value as SoundType }))
-                      }
+                      onChange={(e) => {
+                        const nextMaster = e.target.value as SoundType;
+                        setState((prev) => {
+                          const next: RhythmState = { ...prev, soundType: nextMaster };
+                          if (prev.channelSounds) {
+                            const cleaned = { ...prev.channelSounds };
+                            for (const [k, v] of Object.entries(cleaned) as [ChannelKey, SoundType][]) {
+                              if (v === nextMaster) delete cleaned[k];
+                            }
+                            if (Object.keys(cleaned).length > 0) {
+                              next.channelSounds = cleaned;
+                            } else {
+                              delete next.channelSounds;
+                            }
+                          }
+                          return next;
+                        });
+                      }}
                       className="w-full px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] text-base sm:text-sm text-white focus:outline-none focus:border-amber-400"
                     >
                       {SOUND_OPTIONS.map((opt) => (
@@ -1044,6 +1094,34 @@ export default function App() {
                         </option>
                       ))}
                     </select>
+                    <div className="flex items-center justify-between gap-2 pt-1.5">
+                      <span className="text-xs text-slate-300">全音価を同じ音にする</span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={Boolean(state.uniformSound)}
+                        onClick={() => {
+                          const nextVal = !state.uniformSound;
+                          setState((prev) => {
+                            const copy = { ...prev };
+                            if (nextVal) {
+                              copy.uniformSound = true;
+                            } else {
+                              delete copy.uniformSound;
+                            }
+                            return copy;
+                          });
+                        }}
+                        className={`px-3 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                          state.uniformSound
+                            ? 'bg-amber-500/20 text-amber-300 border-amber-400/60'
+                            : 'bg-[#0E1118] text-slate-500 border-[#232A38] hover:text-slate-300'
+                        }`}
+                        title="音程と音色を全チャンネルで完全に統一します（音量バランスは個別調整可）"
+                      >
+                        {state.uniformSound ? 'ON' : 'OFF'}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">
@@ -1128,7 +1206,19 @@ export default function App() {
                   {/* 5-Channel Mixer */}
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="text-sm font-semibold text-white">音価別ミキサー（5チャンネル）</h2>
+                      <div className="flex items-center gap-2.5">
+                        <h2 className="text-sm font-semibold text-white">音価別ミキサー（5チャンネル）</h2>
+                        {hasCustomChannelSounds && !state.uniformSound && (
+                          <button
+                            type="button"
+                            onClick={handleResetChannelSounds}
+                            className="text-[11px] font-medium text-amber-400 hover:text-amber-300 underline decoration-amber-400/40 underline-offset-2 whitespace-nowrap shrink-0"
+                            title="各チャンネルの個別音色を共通音色に戻す"
+                          >
+                            音色を共通に戻す
+                          </button>
+                        )}
+                      </div>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {QUICK_VOLUME_PRESETS.map((qp) => (
                           <button
@@ -1157,16 +1247,24 @@ export default function App() {
                     </div>
 
                     <div className="grid grid-cols-2 min-[390px]:grid-cols-3 xl:grid-cols-5 gap-2 sm:gap-3">
-                      {CHANNELS.map((ch) => (
-                        <RotaryKnob
-                          key={ch.key}
-                          channel={ch}
-                          value={state.volumes[ch.key]}
-                          defaultValue={ch.key === 'downbeat' ? 1.0 : ch.key === 'beat' ? 0.8 : 0.5}
-                          isHighlighted={isPlaying && !activeEvent?.isCountIn && activeEvent?.channel === ch.key}
-                          onChange={(val) => handleChannelVolumeChange(ch.key, val)}
-                        />
-                      ))}
+                      {CHANNELS.map((ch) => {
+                        const isUniform = Boolean(state.uniformSound);
+                        const overrideSound = state.channelSounds?.[ch.key];
+                        return (
+                          <RotaryKnob
+                            key={ch.key}
+                            channel={ch}
+                            value={state.volumes[ch.key]}
+                            defaultValue={ch.key === 'downbeat' ? 1.0 : ch.key === 'beat' ? 0.8 : 0.5}
+                            isHighlighted={isPlaying && !activeEvent?.isCountIn && activeEvent?.channel === ch.key}
+                            soundType={isUniform ? state.soundType : overrideSound ?? state.soundType}
+                            isCustomSound={!isUniform && Boolean(overrideSound)}
+                            isUniformSound={isUniform}
+                            onSoundChange={(next) => handleChannelSoundChange(ch.key, next)}
+                            onChange={(val) => handleChannelVolumeChange(ch.key, val)}
+                          />
+                        );
+                      })}
                     </div>
                   </div>
                 </section>

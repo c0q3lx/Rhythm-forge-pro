@@ -109,10 +109,28 @@ function sanitizeState(raw: unknown) {
   const measures = rawMeasures.length > 0 ? rawMeasures.map((m, i) => sanitizeMeasure(m, i)) : [sanitizeMeasure({}, 0)];
   const startMeasureIndex = sanitizeNumber(obj.startMeasureIndex, 0, 0, measures.length - 1, true);
 
+  const validChannels = ['downbeat', 'beat', 'eighth', 'sixteenth', 'triplet'] as const;
+  let channelSounds: Record<string, string> | undefined;
+  if (obj.channelSounds && typeof obj.channelSounds === 'object' && !Array.isArray(obj.channelSounds)) {
+    const rawSounds = obj.channelSounds as Record<string, unknown>;
+    const cleaned: Record<string, string> = {};
+    for (const key of validChannels) {
+      const val = rawSounds[key];
+      if (typeof val === 'string' && VALID_SOUND_TYPES.has(val) && val !== soundType) {
+        cleaned[key] = val;
+      }
+    }
+    if (Object.keys(cleaned).length > 0) {
+      channelSounds = cleaned;
+    }
+  }
+
   return {
     bpm: sanitizeNumber(obj.bpm, 120, 30, 300, true),
     masterVolume: sanitizeNumber(obj.masterVolume, 0.85, 0, 1),
     soundType,
+    ...(channelSounds ? { channelSounds } : {}),
+    ...(obj.uniformSound === true ? { uniformSound: true } : {}),
     subdivisionMode,
     countIn: {
       enabled: rawCountIn.enabled === true,

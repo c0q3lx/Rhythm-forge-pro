@@ -142,6 +142,19 @@ export class MetronomeEngine {
     return this.isPlaying;
   }
 
+  public previewChannel(channel: ChannelKey, overrideSound?: SoundType): void {
+    const state = this.getState();
+    const ctx = this.ensureAudioContext();
+    const isUniform = state.uniformSound === true;
+    const channelDef = CHANNELS.find((c) => c.key === channel);
+    const freq = isUniform ? 880 : channelDef ? channelDef.pitchHz : 880;
+    const sound = isUniform ? state.soundType : overrideSound ?? state.channelSounds?.[channel] ?? state.soundType;
+    const voiceChannel: ChannelKey = isUniform ? 'beat' : channel;
+    const chVol = state.volumes[channel] > 0.05 ? state.volumes[channel] : 0.7;
+    const vol = Math.max(0.2, state.masterVolume * chVol);
+    this.playVoice(ctx.currentTime + 0.005, sound, freq, vol, voiceChannel, false);
+  }
+
   private scheduler(): void {
     if (!this.isPlaying || !this.audioCtx) return;
     const state = this.getState();
@@ -261,9 +274,12 @@ export class MetronomeEngine {
     const totalVol = state.masterVolume * channelVol;
 
     if (!isBarMuted && !isCustomMuted && totalVol > 0.001) {
+      const isUniform = state.uniformSound === true;
       const channelDef = CHANNELS.find((c) => c.key === stepMeta.channel);
-      const freq = channelDef ? channelDef.pitchHz : 880;
-      this.playVoice(time, state.soundType, freq, totalVol, stepMeta.channel, false);
+      const freq = isUniform ? 880 : channelDef ? channelDef.pitchHz : 880;
+      const effectiveSound = isUniform ? state.soundType : state.channelSounds?.[stepMeta.channel] ?? state.soundType;
+      const voiceChannel: ChannelKey = isUniform ? 'beat' : stepMeta.channel;
+      this.playVoice(time, effectiveSound, freq, totalVol, voiceChannel, false);
     }
 
     this.visualQueue.push({

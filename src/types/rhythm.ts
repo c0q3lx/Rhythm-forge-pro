@@ -19,6 +19,8 @@ export interface ChannelVolumes {
   triplet: number;
 }
 
+export type ChannelSounds = Partial<Record<ChannelKey, SoundType>>;
+
 export interface MeasureConfig {
   id: number;
   numerator: number;
@@ -32,6 +34,8 @@ export interface RhythmState {
   bpm: number;
   masterVolume: number;
   soundType: SoundType;
+  channelSounds?: ChannelSounds;
+  uniformSound?: boolean;
   subdivisionMode: SubdivisionMode;
   countIn: CountInConfig;
   volumes: ChannelVolumes;
@@ -135,11 +139,11 @@ export const CHANNELS: ChannelMeta[] = [
   },
 ];
 
-export const SOUND_OPTIONS: { value: SoundType; label: string }[] = [
-  { value: 'click', label: 'デジタルクリック' },
-  { value: 'woodblock', label: 'ウッドブロック' },
-  { value: 'beep', label: 'サイン波ビープ' },
-  { value: 'drum', label: 'ドラムキット風' },
+export const SOUND_OPTIONS: { value: SoundType; label: string; shortLabel: string }[] = [
+  { value: 'click', label: 'デジタルクリック', shortLabel: 'クリック' },
+  { value: 'woodblock', label: 'ウッドブロック', shortLabel: 'ウッド' },
+  { value: 'beep', label: 'サイン波ビープ', shortLabel: 'ビープ' },
+  { value: 'drum', label: 'ドラムキット風', shortLabel: 'ドラム' },
 ];
 
 export const SUBDIVISION_OPTIONS: { value: SubdivisionMode; label: string; steps: number; hint: string }[] = [
