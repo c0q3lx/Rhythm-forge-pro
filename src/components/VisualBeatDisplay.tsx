@@ -41,10 +41,10 @@ export function VisualBeatDisplay({
   return (
     <section
       aria-label="ビジュアルビートディスプレイ"
-      className="bg-[#131720] border border-[#232A38] rounded-xl p-5"
+      className="bg-[#131720] border border-[#232A38] rounded-xl p-3.5 sm:p-5"
     >
       {/* Top unboxed metadata row */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-3 sm:mb-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           {isCountingIn ? (
             <span className="font-mono font-semibold text-amber-400 tracking-wide">
@@ -82,7 +82,8 @@ export function VisualBeatDisplay({
           )}
           {!isCountingIn && (
             <span className="text-slate-500">
-              ブロックをクリックして個別ミュート
+              <span className="sm:hidden">タップで個別ミュート</span>
+              <span className="hidden sm:inline">ブロックをクリックして個別ミュート</span>
             </span>
           )}
         </div>
@@ -90,11 +91,11 @@ export function VisualBeatDisplay({
 
       {/* Main visual stage */}
       {isCountingIn ? (
-        <div className="bg-[#0E1118] border border-amber-500/40 rounded-lg px-6 py-7 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-5">
+        <div className="bg-[#0E1118] border border-amber-500/40 rounded-lg px-4 py-5 sm:px-6 sm:py-7 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
+          <div className="flex items-center gap-4 sm:gap-5">
             <div
               key={`ci-${countInRemaining}-${activeEvent?.countInStepIndex}`}
-              className="beat-active w-20 h-20 rounded-xl bg-amber-500/15 border border-amber-400/70 flex items-center justify-center font-mono text-5xl font-bold text-amber-300 tabular-nums"
+              className="beat-active w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-xl bg-amber-500/15 border border-amber-400/70 flex items-center justify-center font-mono text-4xl sm:text-5xl font-bold text-amber-300 tabular-nums"
             >
               {countInRemaining}
             </div>
@@ -135,17 +136,19 @@ export function VisualBeatDisplay({
         </div>
       ) : (
         <div
-          className={`bg-[#0E1118] border rounded-lg p-3.5 transition-colors ${
+          className={`bg-[#0E1118] border rounded-lg p-2.5 sm:p-3.5 transition-colors ${
             isBarMuted ? 'border-rose-500/40 opacity-70' : 'border-[#232A38]'
           }`}
         >
           <div
-            className="grid gap-1.5"
-            style={{
-              gridTemplateColumns: hasManySteps
-                ? `repeat(auto-fill, minmax(36px, 1fr))`
-                : `repeat(${steps.length}, minmax(0, 1fr))`,
-            }}
+            className={`grid gap-1.5 ${steps.length > 8 && !hasManySteps ? 'beat-grid-medium' : ''}`}
+            style={
+              hasManySteps
+                ? { gridTemplateColumns: 'repeat(auto-fill, minmax(40px, 1fr))' }
+                : steps.length > 8
+                ? ({ '--beat-cols': steps.length } as React.CSSProperties)
+                : { gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }
+            }
           >
             {steps.map((step) => {
               const isCurrent =
@@ -167,11 +170,9 @@ export function VisualBeatDisplay({
                   onClick={() => onToggleStepMute(displayMeasureIndex, step.stepIndex)}
                   aria-pressed={isMuted}
                   aria-label={`ステップ ${step.stepIndex + 1} (${step.label}) ${isMuted ? 'ミュート中' : '発音'}`}
-                  className={`relative flex flex-col items-center justify-between rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
-                    isPrimaryBeat ? 'h-20' : 'h-20'
-                  } ${
+                  className={`relative flex flex-col items-center justify-between rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 h-14 sm:h-20 ${
                     step.isGroupStart && step.beatIndex > 0 && step.subStepIndex === 0
-                      ? 'ml-1'
+                      ? 'sm:ml-1'
                       : ''
                   } ${
                     isCurrent ? 'beat-active z-10' : ''

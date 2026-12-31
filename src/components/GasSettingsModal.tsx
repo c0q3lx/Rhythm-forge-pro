@@ -121,7 +121,7 @@ export function GasSettingsModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#131720] border border-[#2A3346] rounded-xl p-6 space-y-6">
+      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#131720] border border-[#2A3346] rounded-xl p-4 sm:p-6 space-y-5 sm:space-y-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <FileSpreadsheet className="w-5 h-5 text-emerald-400 shrink-0" />
@@ -179,7 +179,7 @@ export function GasSettingsModal({
                 setTestMessage(null);
               }}
               placeholder="https://script.google.com/macros/s/.../exec"
-              className="flex-1 px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] font-mono text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
+              className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] font-mono text-base sm:text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
             />
             <button
               type="button"

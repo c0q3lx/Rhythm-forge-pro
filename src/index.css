@@ -31,6 +31,8 @@
   button:not(:disabled),
   a[href] {
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* Custom subtle dark scrollbars */
@@ -52,6 +54,16 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Keep 9–16 step measures crisp on portrait phones instead of crushing into thin slivers */
+.beat-grid-medium {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (min-width: 640px) {
+  .beat-grid-medium {
+    grid-template-columns: repeat(var(--beat-cols, 8), minmax(0, 1fr));
+  }
 }
 
 /* Precision beat pulse animation (compositor-only) */

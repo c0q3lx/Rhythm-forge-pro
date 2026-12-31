@@ -138,7 +138,7 @@ export function BpmDial({ bpm, isPlaying, onChange }: BpmDialProps) {
         onPointerDown={handlePointerDown}
         onWheel={handleWheel}
         onKeyDown={handleKeyDown}
-        className={`relative w-[220px] h-[220px] touch-none rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
+        className={`relative w-[196px] h-[196px] sm:w-[220px] sm:h-[220px] touch-none rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
           isDragging ? 'cursor-grabbing' : 'cursor-ns-resize'
         }`}
         title="上下ドラッグまたはホイールでBPMを調整（ダブルクリックで直接入力）"
@@ -216,7 +216,7 @@ export function BpmDial({ bpm, isPlaying, onChange }: BpmDialProps) {
                   setIsEditing(false);
                 }
               }}
-              className="pointer-events-auto w-24 text-center font-mono text-5xl font-bold tabular-nums bg-transparent text-white border-b-2 border-amber-400 focus:outline-none"
+              className="pointer-events-auto w-24 text-center font-mono text-4xl sm:text-5xl font-bold tabular-nums bg-transparent text-white border-b-2 border-amber-400 focus:outline-none"
             />
           ) : (
             <button
@@ -226,7 +226,7 @@ export function BpmDial({ bpm, isPlaying, onChange }: BpmDialProps) {
                 setIsEditing(true);
               }}
               onClick={(e) => e.stopPropagation()}
-              className="pointer-events-auto font-mono text-5xl font-bold tracking-tight text-white tabular-nums leading-none hover:text-amber-300 transition-colors"
+              className="pointer-events-auto font-mono text-4xl sm:text-5xl font-bold tracking-tight text-white tabular-nums leading-none hover:text-amber-300 transition-colors"
               title="ダブルクリックして数値を直接入力"
             >
               {bpm}

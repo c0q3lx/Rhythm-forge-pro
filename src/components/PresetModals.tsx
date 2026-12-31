@@ -51,7 +51,7 @@ export function SavePresetModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-md bg-[#131720] border border-[#2A3346] rounded-xl p-6 space-y-5">
+      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-[#131720] border border-[#2A3346] rounded-xl p-4 sm:p-6 space-y-5">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold text-white">
             {mode === 'create' ? 'プリセットを新規保存' : 'プリセット情報の編集'}
@@ -76,7 +76,7 @@ export function SavePresetModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="例: プログレ変拍子練習"
-              className="w-full px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+              className="w-full px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
             />
           </div>
 
@@ -88,7 +88,7 @@ export function SavePresetModal({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="例: 7/8の3拍目アクセントを意識して練習"
-              className="w-full px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400 resize-none"
+              className="w-full px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400 resize-none"
             />
           </div>
 
@@ -99,7 +99,7 @@ export function SavePresetModal({
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
               placeholder="例: 変拍子, バンド, ライブ"
-              className="w-full px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+              className="w-full px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
             />
           </div>
 
@@ -158,16 +158,16 @@ export function ShareModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-lg bg-[#131720] border border-[#2A3346] rounded-xl p-6 space-y-5">
-        <div className="flex items-center justify-between">
-          <div>
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#131720] border border-[#2A3346] rounded-xl p-4 sm:p-6 space-y-5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
             <h3 className="text-base font-semibold text-white">共有リンク & 保存ID</h3>
-            <p className="text-xs text-slate-400 mt-0.5 truncate max-w-sm">{presetName}</p>
+            <p className="text-xs text-slate-400 mt-0.5 truncate">{presetName}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-[#1E2534]"
+            className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-[#1E2534] shrink-0"
             aria-label="閉じる"
           >
             <X className="w-4 h-4" />
@@ -184,7 +184,7 @@ export function ShareModal({
                     type="text"
                     readOnly
                     value={cloudId}
-                    className="flex-1 px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] font-mono text-sm text-amber-300"
+                    className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] font-mono text-sm text-amber-300"
                   />
                   <button
                     type="button"
@@ -204,7 +204,7 @@ export function ShareModal({
                     type="text"
                     readOnly
                     value={cloudUrl}
-                    className="flex-1 px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] font-mono text-xs text-slate-200"
+                    className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] font-mono text-xs text-slate-200"
                   />
                   <button
                     type="button"
@@ -228,7 +228,7 @@ export function ShareModal({
                 type="text"
                 readOnly
                 value={hashUrl}
-                className="flex-1 px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] font-mono text-xs text-slate-300"
+                className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] font-mono text-xs text-slate-300"
               />
               <button
                 type="button"
@@ -267,7 +267,7 @@ export function ConfirmDeleteModal({ targets, onCancel, onConfirm }: ConfirmDele
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-sm bg-[#131720] border border-[#2A3346] rounded-xl p-6 space-y-4">
+      <div className="w-full max-w-sm bg-[#131720] border border-[#2A3346] rounded-xl p-4 sm:p-6 space-y-4">
         <h3 className="text-base font-semibold text-white">プリセットの削除</h3>
         <p className="text-sm text-slate-300 leading-relaxed">
           {targets.length === 1

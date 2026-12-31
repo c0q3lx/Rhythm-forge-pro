@@ -68,7 +68,7 @@ import {
 
 type TabView = 'studio' | 'sequence' | 'presets';
 
-const APP_VERSION = 'v1.0.0';
+const APP_VERSION = 'v1.1';
 
 interface ToastMessage {
   id: number;
@@ -739,23 +739,24 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0B0D12] text-[#F1F5F9] flex flex-col">
-      {/* Strict 3-zone Top Bar Contract */}
+      {/* Responsive Top Bar: 2-tier on portrait mobile, 3-zone single row on md+ */}
       <header className="sticky top-0 z-30 bg-[#0B0D12]/95 backdrop-blur border-b border-[#232A38]">
-        <div className="max-w-[1360px] mx-auto px-5 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-[1360px] mx-auto px-3.5 sm:px-5 h-14 md:h-16 flex items-center justify-between gap-3 md:gap-8">
           <button
             type="button"
             onClick={() => setActiveTab('studio')}
-            className="inline-flex items-baseline gap-2 whitespace-nowrap shrink-0 group"
+            className="inline-flex items-baseline gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 group min-w-0"
           >
-            <span className="text-lg font-bold tracking-tight text-white group-hover:text-amber-300 transition-colors">
+            <span className="text-base sm:text-lg font-bold tracking-tight text-white group-hover:text-amber-300 transition-colors">
               RhythmForge Pro
             </span>
-            <span className="text-xs font-mono font-normal tracking-normal text-white/45 tabular-nums">
+            <span className="text-[11px] sm:text-xs font-mono font-normal tracking-normal text-white/45 tabular-nums">
               {APP_VERSION}
             </span>
           </button>
 
-          <nav className="flex items-center gap-6 text-sm font-medium">
+          {/* Desktop / Tablet landscape inline navigation */}
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
             <button
               type="button"
               onClick={() => setActiveTab('studio')}
@@ -795,18 +796,58 @@ export default function App() {
             <button
               type="button"
               onClick={openSaveNewModal}
-              className="px-4 py-2 text-xs font-semibold rounded-lg bg-amber-500 text-[#0B0D12] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0"
+              className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold rounded-lg bg-amber-500 text-[#0B0D12] hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0"
             >
               {storageMode === 'gas' ? 'シートに保存' : storageMode === 'local' ? '保存' : 'クラウド保存'}
             </button>
           </div>
         </div>
+
+        {/* Portrait mobile full-width 3-tab navigation row */}
+        <nav
+          aria-label="メインナビゲーション"
+          className="md:hidden grid grid-cols-3 border-t border-[#1A202C] text-xs font-medium"
+        >
+          <button
+            type="button"
+            onClick={() => setActiveTab('studio')}
+            className={`py-2.5 border-b-2 transition-colors whitespace-nowrap ${
+              activeTab === 'studio'
+                ? 'text-white border-amber-400 bg-[#131720]/60'
+                : 'text-slate-400 border-transparent'
+            }`}
+          >
+            メトロノーム
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('sequence')}
+            className={`py-2.5 border-b-2 transition-colors whitespace-nowrap ${
+              activeTab === 'sequence'
+                ? 'text-white border-amber-400 bg-[#131720]/60'
+                : 'text-slate-400 border-transparent'
+            }`}
+          >
+            シーケンス
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('presets')}
+            className={`py-2.5 border-b-2 transition-colors whitespace-nowrap ${
+              activeTab === 'presets'
+                ? 'text-white border-amber-400 bg-[#131720]/60'
+                : 'text-slate-400 border-transparent'
+            }`}
+          >
+            プリセット
+          </button>
+        </nav>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-[1360px] w-full mx-auto px-5 py-6 space-y-6">
+      <main className="flex-1 max-w-[1360px] w-full mx-auto px-3.5 sm:px-5 pt-4 sm:pt-6 pb-[max(2rem,env(safe-area-inset-bottom))] space-y-4 sm:space-y-6">
         {/* Quiet unboxed active preset bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#1E2430]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 sm:pb-4 border-b border-[#1E2430]">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
             <span className="font-medium text-slate-200">
               {activePreset ? activePreset.name : 'カスタム設定'}
@@ -868,11 +909,11 @@ export default function App() {
             />
 
             {/* Two-column Studio Deck */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
               {/* Left Column: Transport, BPM Dial, Count-In, Sound, Master */}
               <section
                 aria-label="テンポと再生コントロール"
-                className="lg:col-span-4 bg-[#131720] border border-[#232A38] rounded-xl p-5 flex flex-col justify-between gap-5"
+                className="lg:col-span-4 bg-[#131720] border border-[#232A38] rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 sm:gap-5"
               >
                 <div className="flex flex-col items-center gap-3">
                   <BpmDial bpm={state.bpm} isPlaying={isPlaying} onChange={setBpm} />
@@ -884,7 +925,7 @@ export default function App() {
                         key={delta}
                         type="button"
                         onClick={() => setBpm(state.bpm + delta)}
-                        className="py-2 rounded-lg bg-[#0E1118] border border-[#232A38] font-mono text-xs font-semibold text-slate-200 hover:border-amber-400/60 hover:text-amber-300 transition-colors tabular-nums"
+                        className="py-2.5 sm:py-2 rounded-lg bg-[#0E1118] border border-[#232A38] font-mono text-xs font-semibold text-slate-200 hover:border-amber-400/60 hover:text-amber-300 active:scale-[0.97] transition-all tabular-nums"
                       >
                         {delta}
                       </button>
@@ -892,7 +933,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleTapTempo}
-                      className="py-2 rounded-lg bg-[#1A202C] border border-[#323C4F] text-xs font-semibold text-white hover:border-amber-400/70 active:scale-[0.98] transition-all whitespace-nowrap"
+                      className="py-2.5 sm:py-2 rounded-lg bg-[#1A202C] border border-[#323C4F] text-xs font-semibold text-white hover:border-amber-400/70 active:scale-[0.97] transition-all whitespace-nowrap"
                       title="連続タップでテンポを測定（2秒以上でリセット）"
                     >
                       TAP{tapCount > 1 ? ` ${tapCount}` : ''}
@@ -902,7 +943,7 @@ export default function App() {
                         key={delta}
                         type="button"
                         onClick={() => setBpm(state.bpm + delta)}
-                        className="py-2 rounded-lg bg-[#0E1118] border border-[#232A38] font-mono text-xs font-semibold text-slate-200 hover:border-amber-400/60 hover:text-amber-300 transition-colors tabular-nums"
+                        className="py-2.5 sm:py-2 rounded-lg bg-[#0E1118] border border-[#232A38] font-mono text-xs font-semibold text-slate-200 hover:border-amber-400/60 hover:text-amber-300 active:scale-[0.97] transition-all tabular-nums"
                       >
                         +{delta}
                       </button>
@@ -913,7 +954,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleTogglePlay}
-                    className={`w-full mt-1 py-3.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99] ${
+                    className={`w-full mt-1 py-4 sm:py-3.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99] ${
                       isPlaying
                         ? 'bg-rose-500 text-white hover:bg-rose-400'
                         : 'bg-amber-500 text-[#0B0D12] hover:bg-amber-400'
@@ -922,12 +963,12 @@ export default function App() {
                     {isPlaying ? (
                       <>
                         <Square className="w-4 h-4 fill-current" />
-                        STOP（Space）
+                        <span>STOP<span className="hidden sm:inline">（Space）</span></span>
                       </>
                     ) : (
                       <>
                         <Play className="w-4 h-4 fill-current" />
-                        START（Space）
+                        <span>START<span className="hidden sm:inline">（Space）</span></span>
                       </>
                     )}
                   </button>
@@ -995,7 +1036,7 @@ export default function App() {
                       onChange={(e) =>
                         setState((prev) => ({ ...prev, soundType: e.target.value as SoundType }))
                       }
-                      className="w-full px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] text-sm text-white focus:outline-none focus:border-amber-400"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0E1118] border border-[#2A3346] text-base sm:text-sm text-white focus:outline-none focus:border-amber-400"
                     >
                       {SOUND_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -1036,10 +1077,10 @@ export default function App() {
               </section>
 
               {/* Right Column: Subdivision + 5ch Mixer + Compact Sequence Strip */}
-              <div className="lg:col-span-8 flex flex-col gap-6">
+              <div className="lg:col-span-8 flex flex-col gap-4 sm:gap-6">
                 <section
                   aria-label="サブディビジョンと5チャンネル音価ミキサー"
-                  className="bg-[#131720] border border-[#232A38] rounded-xl p-5 flex-1 flex flex-col justify-between gap-6"
+                  className="bg-[#131720] border border-[#232A38] rounded-xl p-4 sm:p-5 flex-1 flex flex-col justify-between gap-5 sm:gap-6"
                 >
                   {/* Subdivision selector */}
                   <div className="space-y-3">
@@ -1115,7 +1156,7 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
+                    <div className="grid grid-cols-2 min-[390px]:grid-cols-3 xl:grid-cols-5 gap-2 sm:gap-3">
                       {CHANNELS.map((ch) => (
                         <RotaryKnob
                           key={ch.key}
@@ -1133,7 +1174,7 @@ export default function App() {
                 {/* Compact Measure Strip */}
                 <section
                   aria-label="小節シーケンス概要"
-                  className="bg-[#131720] border border-[#232A38] rounded-xl p-5 space-y-3"
+                  className="bg-[#131720] border border-[#232A38] rounded-xl p-4 sm:p-5 space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
@@ -1321,7 +1362,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#1A202C] border border-[#323C4F] text-sm text-white shadow-xl"
+          className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 max-w-[calc(100vw-2rem)] w-max px-3.5 sm:px-4 py-2.5 rounded-xl bg-[#1A202C] border border-[#323C4F] text-xs sm:text-sm text-white shadow-xl"
         >
           <span
             className={

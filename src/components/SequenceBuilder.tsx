@@ -140,12 +140,12 @@ export function SequenceBuilder({
   return (
     <div className="space-y-6">
       {/* Toolbar: quick add + bar mute */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-        <div className="xl:col-span-7 bg-[#131720] border border-[#232A38] rounded-xl p-5 flex flex-col justify-between gap-4">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+        <div className="xl:col-span-7 bg-[#131720] border border-[#232A38] rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold text-white">小節シーケンス</h2>
             <p className="text-xs text-slate-400 mt-1">
-              変拍子小節を組み合わせて連続ループ再生できます。ドラッグ＆ドロップまたは上下ボタンで並び替えが可能です。
+              変拍子小節を組み合わせて連続ループ再生できます。上下ボタンまたはドラッグで並び替えが可能です。
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -164,7 +164,7 @@ export function SequenceBuilder({
         </div>
 
         {/* Bar mute settings */}
-        <div className="xl:col-span-5 bg-[#131720] border border-[#232A38] rounded-xl p-5 flex flex-col justify-between gap-4">
+        <div className="xl:col-span-5 bg-[#131720] border border-[#232A38] rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
@@ -265,7 +265,7 @@ export function SequenceBuilder({
                 setDragIndex(null);
                 setDragOverIndex(null);
               }}
-              className={`bg-[#131720] border rounded-xl p-4 transition-colors ${
+              className={`bg-[#131720] border rounded-xl p-3.5 sm:p-4 transition-colors ${
                 dragOverIndex === index
                   ? 'border-amber-400'
                   : isCurrent
@@ -273,11 +273,11 @@ export function SequenceBuilder({
                   : 'border-[#232A38] hover:border-[#323C4F]'
               }`}
             >
-              <div className="flex flex-col lg:flex-row lg:items-center gap-4">
+              <div className="flex flex-col lg:flex-row lg:items-center gap-3 sm:gap-4">
                 {/* Index & Drag handle */}
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
                   <span
-                    className="text-slate-600 hover:text-slate-400 cursor-grab active:cursor-grabbing"
+                    className="hidden sm:inline-block text-slate-600 hover:text-slate-400 cursor-grab active:cursor-grabbing"
                     title="ドラッグして並び替え"
                   >
                     <GripVertical className="w-4 h-4" />
@@ -310,7 +310,7 @@ export function SequenceBuilder({
                       max={32}
                       value={measure.numerator}
                       onChange={(e) => handleNumeratorChange(index, Number.parseInt(e.target.value, 10))}
-                      className="w-14 px-2 py-1.5 rounded-md bg-[#0E1118] border border-[#2A3346] text-center font-mono text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-amber-400"
+                      className="w-14 px-2 py-1.5 rounded-md bg-[#0E1118] border border-[#2A3346] text-center font-mono text-base sm:text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-amber-400"
                     />
                     <span className="font-mono text-slate-500">/</span>
                     <label className="sr-only">拍子 分母</label>
@@ -321,7 +321,7 @@ export function SequenceBuilder({
                           denominator: Number.parseInt(e.target.value, 10) as 2 | 4 | 8 | 16,
                         })
                       }
-                      className="px-2 py-1.5 rounded-md bg-[#0E1118] border border-[#2A3346] font-mono text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-amber-400"
+                      className="px-2 py-1.5 rounded-md bg-[#0E1118] border border-[#2A3346] font-mono text-base sm:text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-amber-400"
                     >
                       {[2, 4, 8, 16].map((d) => (
                         <option key={d} value={d}>
@@ -332,7 +332,7 @@ export function SequenceBuilder({
                   </div>
 
                   {/* Grouping */}
-                  <div className="flex flex-col gap-1">
+                  <div className="flex flex-col gap-1 w-full sm:w-auto">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs text-slate-400">アクセント</span>
                       <input
@@ -348,7 +348,7 @@ export function SequenceBuilder({
                           }
                         }}
                         aria-label={`小節 ${index + 1} アクセント分割`}
-                        className={`w-28 px-2.5 py-1.5 rounded-md bg-[#0E1118] border font-mono text-xs text-white tabular-nums focus:outline-none ${
+                        className={`flex-1 min-w-[96px] sm:flex-none sm:w-28 px-2.5 py-1.5 rounded-md bg-[#0E1118] border font-mono text-base sm:text-xs text-white tabular-nums focus:outline-none ${
                           errorMsg ? 'border-rose-500' : 'border-[#2A3346] focus:border-amber-400'
                         }`}
                       />
@@ -418,7 +418,7 @@ export function SequenceBuilder({
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 shrink-0 pt-2 border-t border-[#1E2430] lg:pt-0 lg:border-t-0">
                   <button
                     type="button"
                     onClick={() => onPlayFromMeasure(index)}

@@ -79,7 +79,7 @@ export function RotaryKnob({
 
   return (
     <div
-      className={`flex flex-col items-center p-3 rounded-lg bg-[#0E1118] border transition-colors ${
+      className={`flex flex-col items-center p-2.5 sm:p-3 rounded-lg bg-[#0E1118] border transition-colors ${
         isHighlighted
           ? 'border-slate-500'
           : 'border-[#232A38] hover:border-[#323C4F]'
@@ -115,7 +115,7 @@ export function RotaryKnob({
             onChange(Math.max(0, Math.round((value - 0.05) * 100) / 100));
           }
         }}
-        className={`relative w-20 h-20 select-none touch-none rounded-full focus-visible:outline-none focus-visible:ring-2 ${
+        className={`relative w-16 h-16 sm:w-20 sm:h-20 select-none touch-none rounded-full focus-visible:outline-none focus-visible:ring-2 ${
           isDragging ? 'cursor-grabbing' : 'cursor-ns-resize'
         }`}
         style={{
@@ -167,17 +167,17 @@ export function RotaryKnob({
         <button
           type="button"
           onClick={handleToggleMute}
-          className="mt-1 inline-flex items-center justify-center gap-1 text-xs font-medium text-slate-200 hover:text-white transition-colors whitespace-nowrap"
+          className="mt-1 inline-flex items-center justify-center gap-1 text-[11px] sm:text-xs font-medium text-slate-200 hover:text-white transition-colors whitespace-nowrap"
           title="クリックしてミュート切替"
         >
           {value > 0.005 ? (
-            <Volume2 className="w-3.5 h-3.5 shrink-0" style={{ color: channel.color }} />
+            <Volume2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" style={{ color: channel.color }} />
           ) : (
-            <VolumeX className="w-3.5 h-3.5 shrink-0 text-slate-500" />
+            <VolumeX className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-slate-500" />
           )}
           <span>{channel.label}</span>
         </button>
-        <div className="mt-0.5 text-[11px] font-mono text-slate-500 tabular-nums whitespace-nowrap">
+        <div className="mt-0.5 text-[10px] sm:text-[11px] font-mono text-slate-500 tabular-nums whitespace-nowrap">
           {channel.subText}
         </div>
       </div>
