@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import type { PresetRecord } from '../types/rhythm';
 import { formatRelativeDate } from '../utils/rhythmUtils';
-import type { StorageMode } from '../services/storageService';
+import type { GasUrlSource, PresetScope, StorageMode } from '../services/storageService';
 
 interface PresetLibraryProps {
   builtInPresets: PresetRecord[];
@@ -21,6 +21,9 @@ interface PresetLibraryProps {
   activePresetId: string | null;
   deviceId: string;
   storageMode: StorageMode;
+  gasUrlSource?: GasUrlSource;
+  presetScope: PresetScope;
+  onChangePresetScope: (scope: PresetScope) => void;
   isSyncing: boolean;
   isOffline: boolean;
   pendingSyncCount: number;
@@ -43,6 +46,9 @@ export function PresetLibrary({
   activePresetId,
   deviceId,
   storageMode,
+  gasUrlSource,
+  presetScope,
+  onChangePresetScope,
   isSyncing,
   isOffline,
   pendingSyncCount,
@@ -60,6 +66,7 @@ export function PresetLibrary({
 }: PresetLibraryProps) {
   const staticOnly = storageMode === 'local';
   const isGas = storageMode === 'gas';
+  const isGlobalGas = isGas && (gasUrlSource === 'env' || gasUrlSource === 'config');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState<string>('all');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -88,7 +95,14 @@ export function PresetLibrary({
   };
 
   const filteredBuiltIn = useMemo(() => builtInPresets.filter(matchesFilter), [builtInPresets, searchQuery, selectedTag]);
-  const filteredUser = useMemo(() => userPresets.filter(matchesFilter), [userPresets, searchQuery, selectedTag]);
+  const filteredUser = useMemo(
+    () =>
+      userPresets.filter((p) => {
+        if (isGas && presetScope === 'device' && p.deviceId !== deviceId) return false;
+        return matchesFilter(p);
+      }),
+    [userPresets, searchQuery, selectedTag, isGas, presetScope, deviceId]
+  );
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -147,7 +161,9 @@ export function PresetLibrary({
                   : isOffline
                   ? 'オフライン（キャッシュ利用中）'
                   : isGas
-                  ? 'Googleスプレッドシート (GAS) 接続中'
+                  ? isGlobalGas
+                    ? 'Googleスプレッドシート (GAS) 接続中 · 全端末共通設定'
+                    : 'Googleスプレッドシート (GAS) 接続中'
                   : 'クラウド接続中'}
               </span>
               {!staticOnly && pendingSyncCount > 0 && (
@@ -280,9 +296,41 @@ export function PresetLibrary({
       {/* User Saved Presets */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-slate-200 tabular-nums">
-            クラウド / 保存済みプリセット ({filteredUser.length})
-          </h3>
+          <div className="flex flex-wrap items-center gap-3">
+            <h3 className="text-sm font-semibold text-slate-200 tabular-nums">
+              {isGas ? '共有 / 保存済みプリセット' : 'クラウド / 保存済みプリセット'} ({filteredUser.length})
+            </h3>
+            {isGas && (
+              <div
+                role="group"
+                aria-label="表示範囲"
+                className="inline-flex items-center rounded-lg bg-[#0E1118] border border-[#232A38] p-0.5 text-xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => onChangePresetScope('all')}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    presetScope === 'all'
+                      ? 'bg-[#1E2534] text-amber-300'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  すべて（全端末）
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangePresetScope('device')}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    presetScope === 'device'
+                      ? 'bg-[#1E2534] text-amber-300'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  この端末のみ
+                </button>
+              </div>
+            )}
+          </div>
           <div className="flex items-center gap-2">
             {ownedSelectedCount > 0 && (
               <button
@@ -306,9 +354,15 @@ export function PresetLibrary({
 
         {filteredUser.length === 0 ? (
           <div className="bg-[#131720] border border-[#232A38] rounded-xl p-8 text-center">
-            <p className="text-sm text-slate-300">保存済みのプリセットはまだありません。</p>
+            <p className="text-sm text-slate-300">
+              {isGas && presetScope === 'device'
+                ? 'この端末で保存したプリセットはまだありません。'
+                : '保存済みのプリセットはまだありません。'}
+            </p>
             <p className="text-xs text-slate-500 mt-1">
-              現在の設定をクラウドへ保存すると、共有IDで別端末へそのまま引き継げます。
+              {isGas
+                ? '現在の設定をシートへ保存すると、他の端末でもそのまま一覧に表示・再生できます。'
+                : '現在の設定をクラウドへ保存すると、共有IDで別端末へそのまま引き継げます。'}
             </p>
             <button
               type="button"

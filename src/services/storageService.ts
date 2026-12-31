@@ -1,4 +1,5 @@
 import type { PresetRecord, RhythmState, SyncQueueItem } from '../types/rhythm';
+import { DEFAULT_GAS_WEBAPP_URL } from '../config/cloudConfig';
 import { normalizeState } from '../utils/rhythmUtils';
 
 const STORAGE_KEYS = {
@@ -16,6 +17,8 @@ const ENV_GAS_URL = (import.meta.env.VITE_GAS_WEBAPP_URL || '').trim();
 const GAS_URL_PATTERN = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
 
 export type StorageMode = 'gas' | 'rest' | 'local';
+export type GasUrlSource = 'local' | 'env' | 'config' | 'none';
+export type PresetScope = 'all' | 'device';
 
 export function isValidGasUrl(raw: string): boolean {
   const cleaned = raw.trim().split('?')[0];
@@ -24,6 +27,18 @@ export function isValidGasUrl(raw: string): boolean {
 
 export function normalizeGasUrl(raw: string): string {
   return raw.trim().split('?')[0];
+}
+
+export function getGasUrlSource(): GasUrlSource {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEYS.gasUrl);
+    if (stored && isValidGasUrl(stored)) return 'local';
+  } catch {
+    // Ignore storage errors
+  }
+  if (ENV_GAS_URL && isValidGasUrl(ENV_GAS_URL)) return 'env';
+  if (DEFAULT_GAS_WEBAPP_URL && isValidGasUrl(DEFAULT_GAS_WEBAPP_URL)) return 'config';
+  return 'none';
 }
 
 export function getGasUrl(): string {
@@ -37,6 +52,9 @@ export function getGasUrl(): string {
   }
   if (ENV_GAS_URL && isValidGasUrl(ENV_GAS_URL)) {
     return normalizeGasUrl(ENV_GAS_URL);
+  }
+  if (DEFAULT_GAS_WEBAPP_URL && isValidGasUrl(DEFAULT_GAS_WEBAPP_URL)) {
+    return normalizeGasUrl(DEFAULT_GAS_WEBAPP_URL);
   }
   return '';
 }
@@ -54,6 +72,26 @@ export function setGasUrl(raw: string): void {
   } catch {
     // Ignore storage errors
   }
+}
+
+export function captureGasUrlFromLocation(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const gasParam = params.get('gas');
+  if (!gasParam || !isValidGasUrl(gasParam)) return null;
+  const normalized = normalizeGasUrl(gasParam);
+  setGasUrl(normalized);
+  // Keep URL clean (preserve ?id= or hash if present)
+  params.delete('gas');
+  const qs = params.toString();
+  const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+  window.history.replaceState({}, '', nextUrl);
+  return normalized;
+}
+
+export function buildGasShareUrl(gasUrl: string): string {
+  const base = `${window.location.origin}${window.location.pathname}`;
+  return `${base}?gas=${encodeURIComponent(normalizeGasUrl(gasUrl))}`;
 }
 
 export function isGasConfigured(): boolean {
@@ -252,13 +290,21 @@ export async function testGasConnection(rawUrl: string): Promise<{
 // =============================================================================
 // Unified Cloud CRUD API (routes automatically to GAS -> REST -> Local)
 // =============================================================================
-export async function apiFetchPresets(deviceId: string, updatedSince?: string | null): Promise<{
+export async function apiFetchPresets(
+  deviceId: string,
+  updatedSince?: string | null,
+  scope: PresetScope = 'all'
+): Promise<{
   presets: PresetRecord[];
   serverTime: string;
 }> {
   const gasUrl = getGasUrl();
   if (gasUrl) {
-    const params: Record<string, string> = { action: 'list', deviceId };
+    const params: Record<string, string> = {
+      action: 'list',
+      scope,
+      deviceId,
+    };
     if (updatedSince) params.updated_since = updatedSince;
     const data = await gasGet(gasUrl, params);
     return {
@@ -457,7 +503,11 @@ export async function syncWithCloud(deviceId: string): Promise<{
     const pendingIds = new Set(loadSyncQueue().map((q) => q.presetId));
 
     const lastSync = getLastSyncTime();
-    const { presets: remoteDelta, serverTime } = await apiFetchPresets(deviceId, lastSync);
+    const { presets: remoteDelta, serverTime } = await apiFetchPresets(
+      deviceId,
+      lastSync,
+      mode === 'gas' ? 'all' : 'device'
+    );
 
     const mergedMap = new Map<string, PresetRecord>();
     for (const item of cached) {

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Copy, FileSpreadsheet, Unlink, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Copy, FileSpreadsheet, Link2, Unlink, X } from 'lucide-react';
 import { GAS_SCRIPT_SOURCE } from '../constants/gasScript';
 import {
+  buildGasShareUrl,
   getGasUrl,
+  getGasUrlSource,
   isValidGasUrl,
   normalizeGasUrl,
   testGasConnection,
@@ -25,15 +27,20 @@ export function GasSettingsModal({
   const [isTesting, setIsTesting] = useState(false);
   const [testMessage, setTestMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedShareUrl, setCopiedShareUrl] = useState(false);
   const [showCodePreview, setShowCodePreview] = useState(false);
 
   const currentUrl = getGasUrl();
+  const urlSource = getGasUrlSource();
+  const isGlobalSource = urlSource === 'env' || urlSource === 'config';
+  const shareableGasUrl = isValidGasUrl(urlInput) ? urlInput : isValidGasUrl(currentUrl) ? currentUrl : '';
 
   useEffect(() => {
     if (open) {
       setUrlInput(getGasUrl());
       setTestMessage(null);
       setCopiedCode(false);
+      setCopiedShareUrl(false);
     }
   }, [open]);
 
@@ -101,6 +108,17 @@ export function GasSettingsModal({
     }
   };
 
+  const handleCopyShareUrl = async () => {
+    if (!shareableGasUrl) return;
+    try {
+      await navigator.clipboard.writeText(buildGasShareUrl(shareableGasUrl));
+      setCopiedShareUrl(true);
+      window.setTimeout(() => setCopiedShareUrl(false), 2200);
+    } catch {
+      setTestMessage({ ok: false, text: '連携URLのコピーに失敗しました。' });
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
       <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#131720] border border-[#2A3346] rounded-xl p-6 space-y-6">
@@ -112,7 +130,7 @@ export function GasSettingsModal({
                 Googleスプレッドシート（GAS）連携設定
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                GitHub Pages 上でも自分のスプレッドシートに変拍子シーケンスを保存・共有できます。
+                共通URLを1度設定すれば、全端末でログイン不要・事前作業不要で自動連携します。
               </p>
             </div>
           </div>
@@ -125,6 +143,26 @@ export function GasSettingsModal({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Active connection source banner */}
+        {isGlobalSource && (
+          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200 leading-relaxed">
+            <span className="font-semibold text-emerald-300">
+              共通設定で連携中（全端末で事前作業不要）
+            </span>
+            <span className="text-emerald-200/80">
+              {' '}— {urlSource === 'env' ? '環境変数 VITE_GAS_WEBAPP_URL' : 'src/config/cloudConfig.ts'} が適用されています。PC・スマホ・タブレットのいずれで開いても、ログインやURL入力なしで同じスプレッドシートに同期されます。
+            </span>
+          </div>
+        )}
+        {urlSource === 'local' && (
+          <div className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-3 text-xs text-sky-200 leading-relaxed">
+            <span className="font-semibold text-sky-300">この端末のみの設定</span>
+            <span className="text-sky-200/80">
+              {' '}— 下の「他端末へそのまま連携するURLをコピー」から開くか、管理者が <span className="font-mono">src/config/cloudConfig.ts</span>（または <span className="font-mono">VITE_GAS_WEBAPP_URL</span>）へ登録すると全端末で事前作業が不要になります。
+            </span>
+          </div>
+        )}
 
         {/* URL form */}
         <form onSubmit={handleSave} className="space-y-3">
@@ -159,9 +197,25 @@ export function GasSettingsModal({
             </p>
           )}
 
+          {shareableGasUrl && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => void handleCopyShareUrl()}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-[#0E1118] border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10 transition-colors whitespace-nowrap shrink-0"
+              >
+                {copiedShareUrl ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+                {copiedShareUrl ? '連携URLをコピーしました' : '他端末へそのまま連携するURLをコピー'}
+              </button>
+              <span className="text-[11px] text-slate-400">
+                開くだけでこのURLが自動設定されます（<span className="font-mono">?gas=...</span>）
+              </span>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <div>
-              {currentUrl && (
+              {urlSource === 'local' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -171,7 +225,7 @@ export function GasSettingsModal({
                   className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg text-rose-300 hover:bg-rose-500/10 transition-colors whitespace-nowrap"
                 >
                   <Unlink className="w-3.5 h-3.5" />
-                  連携を解除
+                  この端末の設定を解除
                 </button>
               )}
             </div>
@@ -193,9 +247,11 @@ export function GasSettingsModal({
           </div>
         </form>
 
-        {/* 3-step setup guide */}
+        {/* One-time admin setup guide */}
         <div className="pt-5 border-t border-[#232A38] space-y-3">
-          <h4 className="text-sm font-semibold text-white">セットアップ手順（初回のみ・約2分）</h4>
+          <h4 className="text-sm font-semibold text-white">
+            管理者による初回1回のみのセットアップ（全端末で作業不要にする手順）
+          </h4>
           <ol className="space-y-2 text-xs text-slate-300 leading-relaxed list-decimal list-inside">
             <li>
               Google スプレッドシートを新規作成し、メニュー「<span className="text-white">拡張機能</span>」→「<span className="text-white">Apps Script</span>」を開きます。
@@ -204,7 +260,10 @@ export function GasSettingsModal({
               エディタ内のコードをすべて削除し、下のボタンでコピーしたコードを貼り付けて保存（<span className="font-mono">Ctrl+S</span> / <span className="font-mono">Cmd+S</span>）します。
             </li>
             <li>
-              右上「<span className="text-white">デプロイ</span>」→「<span className="text-white">新しいデプロイ</span>」→ 種類で「<span className="text-white">ウェブアプリ</span>」を選び、アクセスできるユーザーを「<span className="text-white">全員</span>」にしてデプロイします。発行された URL（末尾が <span className="font-mono">/exec</span>）を上の欄に貼り付ければ完了です。
+              右上「<span className="text-white">デプロイ</span>」→「<span className="text-white">新しいデプロイ</span>」→ 種類「<span className="text-white">ウェブアプリ</span>」・実行するユーザー「<span className="text-white">自分</span>」・アクセスできるユーザー「<span className="text-white">全員</span>」でデプロイします。
+            </li>
+            <li>
+              発行された URL（末尾 <span className="font-mono">/exec</span>）を <span className="font-mono text-amber-300">src/config/cloudConfig.ts</span> の <span className="font-mono text-amber-300">DEFAULT_GAS_WEBAPP_URL</span>（または GitHub Actions 変数 <span className="font-mono text-amber-300">VITE_GAS_WEBAPP_URL</span>）に1度だけ設定して公開すると、以後すべての端末でログイン不要・事前作業不要になります。
             </li>
           </ol>
 

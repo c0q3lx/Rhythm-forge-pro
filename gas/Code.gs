@@ -174,9 +174,12 @@ function doGet(e) {
       return jsonResponse({ ok: false, error: '指定されたIDのプリセットが見つかりません。' });
     }
 
-    // Default: list by deviceId (with optional updated_since)
+    // Default: list presets (scope=all returns all devices' active presets for zero-setup cross-device sync)
+    const scope = String(params.scope || '').trim();
     const deviceId = String(params.deviceId || '').trim();
-    if (!isValidId(deviceId)) {
+    const listAll = scope === 'all' || !deviceId;
+
+    if (!listAll && !isValidId(deviceId)) {
       return jsonResponse({ ok: false, error: '有効な deviceId が必要です。' });
     }
 
@@ -187,7 +190,7 @@ function doGet(e) {
     const matched = [];
     for (let i = 0; i < rows.length; i++) {
       const preset = rowToPreset(rows[i]);
-      if (preset.deviceId !== deviceId) continue;
+      if (!listAll && preset.deviceId !== deviceId) continue;
       if (hasSince) {
         const updatedMs = Date.parse(preset.updatedAt);
         if (isNaN(updatedMs) || updatedMs <= sinceMs) continue;

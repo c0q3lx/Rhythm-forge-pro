@@ -23,8 +23,10 @@ import {
   apiDeletePreset,
   apiFetchPresetById,
   apiUpdatePreset,
+  captureGasUrlFromLocation,
   clearLocalCache,
   enqueueSyncOp,
+  getGasUrlSource,
   getOrCreateDeviceId,
   getStorageMode,
   isStaticOnlyMode,
@@ -35,6 +37,8 @@ import {
   saveWorkingState,
   setGasUrl,
   syncWithCloud,
+  type GasUrlSource,
+  type PresetScope,
   type StorageMode,
 } from './services/storageService';
 import type {
@@ -112,7 +116,14 @@ export default function App() {
 
   const [deleteTargets, setDeleteTargets] = useState<PresetRecord[]>([]);
   const [gasModalOpen, setGasModalOpen] = useState(false);
-  const [storageMode, setStorageMode] = useState<StorageMode>(() => getStorageMode());
+  const capturedGasOnBootRef = useRef<string | null>(null);
+  const [storageMode, setStorageMode] = useState<StorageMode>(() => {
+    const captured = captureGasUrlFromLocation();
+    if (captured) capturedGasOnBootRef.current = captured;
+    return getStorageMode();
+  });
+  const [gasUrlSource, setGasUrlSource] = useState<GasUrlSource>(() => getGasUrlSource());
+  const [presetScope, setPresetScope] = useState<PresetScope>('all');
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -224,6 +235,11 @@ export default function App() {
   }, [performSync]);
 
   useEffect(() => {
+    if (capturedGasOnBootRef.current) {
+      capturedGasOnBootRef.current = null;
+      showToast('リンクからGoogleスプレッドシート（GAS）を自動連携しました', { tone: 'success' });
+    }
+
     const params = new URLSearchParams(window.location.search);
     const sharedId = params.get('id');
     const hash = window.location.hash;
@@ -1213,6 +1229,9 @@ export default function App() {
             activePresetId={activePreset?.id || null}
             deviceId={deviceId}
             storageMode={storageMode}
+            gasUrlSource={gasUrlSource}
+            presetScope={presetScope}
+            onChangePresetScope={setPresetScope}
             isSyncing={isSyncing}
             isOffline={isOffline}
             pendingSyncCount={pendingSyncCount}
@@ -1270,15 +1289,23 @@ export default function App() {
         onSaveUrl={(url) => {
           setGasUrl(url);
           const nextMode = getStorageMode();
+          const nextSource = getGasUrlSource();
           setStorageMode(nextMode);
+          setGasUrlSource(nextSource);
           showToast('Googleスプレッドシート（GAS）と連携しました', { tone: 'success' });
           void performSync(true);
         }}
         onDisconnect={() => {
           setGasUrl('');
           const nextMode = getStorageMode();
+          const nextSource = getGasUrlSource();
           setStorageMode(nextMode);
-          showToast('GAS連携を解除しました');
+          setGasUrlSource(nextSource);
+          showToast(
+            nextSource === 'env' || nextSource === 'config'
+              ? 'この端末の上書き設定を解除し、共通のGAS設定へ戻しました'
+              : 'GAS連携を解除しました'
+          );
           void performSync(true);
         }}
       />
